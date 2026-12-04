@@ -22,18 +22,34 @@ PRIVACY_URL = "https://nextgenlearninguk.com/privacy-policy"
 COPYRIGHT = "2026 Next Generation Learning UK Ltd"
 
 def key():
-    k = os.environ["APP_STORE_CONNECT_PRIVATE_KEY"].strip()
+    import base64, re
+    k = os.environ["APP_STORE_CONNECT_PRIVATE_KEY"].strip().strip('"').strip("'")
     if os.path.exists(k):
         k = open(k).read()
-    if "\\n" in k and "\n" not in k:
-        k = k.replace("\\n", "\n")
-    return k
+    k = k.replace("\\n", "\n")
+    if "BEGIN" not in k:
+        try:
+            d = base64.b64decode(re.sub(r"\s", "", k)).decode()
+            if "BEGIN" in d:
+                k = d
+        except Exception:
+            pass
+    body = re.sub(r"-----(BEGIN|END)[^-]*-----", "", k)
+    body = re.sub(r"[^A-Za-z0-9+/=]", "", body)
+    print("key info: len", len(k), "has_begin", "BEGIN" in k, "body_len", len(body))
+    lines = "\n".join(body[i:i + 64] for i in range(0, len(body), 64))
+    return "-----BEGIN PRIVATE KEY-----\n" + lines + "\n-----END PRIVATE KEY-----\n"
 
+_TOKEN = {}
 def headers():
     now = int(time.time())
+    if _TOKEN.get("exp", 0) > now + 60:
+        return _TOKEN["h"]
     tok = jwt.encode({"iss": os.environ["APP_STORE_CONNECT_ISSUER_ID"], "iat": now, "exp": now + 1100, "aud": "appstoreconnect-v1"},
                      key(), algorithm="ES256", headers={"kid": os.environ["APP_STORE_CONNECT_KEY_IDENTIFIER"], "typ": "JWT"})
-    return {"Authorization": f"Bearer {tok}", "Content-Type": "application/json"}
+    _TOKEN["exp"] = now + 1100
+    _TOKEN["h"] = {"Authorization": f"Bearer {tok}", "Content-Type": "application/json"}
+    return _TOKEN["h"]
 
 def call(method, path, **kw):
     r = requests.request(method, path if path.startswith("http") else API + path, headers=headers(), timeout=120, **kw)
