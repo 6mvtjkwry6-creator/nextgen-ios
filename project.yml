@@ -1,0 +1,45 @@
+name: NextGen
+options:
+  bundleIdPrefix: com.nextgenlearninguk
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    VERSIONING_SYSTEM: apple-generic
+    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "1.0"
+    DEVELOPMENT_TEAM: WW99YMYDCM
+    TARGETED_DEVICE_FAMILY: "1,2"
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+targets:
+  NextGen:
+    type: application
+    platform: iOS
+    sources:
+      - NextGen
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.nextgenlearninguk.app
+        PRODUCT_NAME: NextGen
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: NextGen/Info.plist
+    info:
+      path: NextGen/Info.plist
+      properties:
+        CFBundleDisplayName: Next Gen 11+
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        ITSAppUsesNonExemptEncryption: false
+        UILaunchScreen:
+          UIColorName: LaunchBG
+        UIStatusBarStyle: UIStatusBarStyleLightContent
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        NSCameraUsageDescription: Used only if you choose to take a photo inside Next Gen, for example for a message to our team.
+        NSMicrophoneUsageDescription: Used only if you choose to record audio inside Next Gen.
