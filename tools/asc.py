@@ -24,8 +24,15 @@ COPYRIGHT = "2026 Next Generation Learning UK Ltd"
 def key():
     import base64, re
     k = os.environ["APP_STORE_CONNECT_PRIVATE_KEY"].strip().strip('"').strip("'")
-    if os.path.exists(k):
-        k = open(k).read()
+    for _ in range(3):
+        if k.startswith("@env:"):
+            k = os.environ.get(k[5:], "").strip()
+        elif k.startswith("@file:"):
+            k = open(os.path.expanduser(k[6:].strip())).read()
+        elif os.path.exists(os.path.expanduser(k)):
+            k = open(os.path.expanduser(k)).read()
+        else:
+            break
     k = k.replace("\\n", "\n")
     if "BEGIN" not in k:
         try:
