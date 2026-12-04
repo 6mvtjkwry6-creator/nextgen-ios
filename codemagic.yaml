@@ -35,3 +35,26 @@ workflows:
       app_store_connect:
         auth: integration
         submit_to_testflight: false
+
+  nextgen-screenshots:
+    name: Next Gen 11+ App Store screenshots and listing
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: WhosRight ASC
+    environment:
+      xcode: latest
+    scripts:
+      - name: Prepare assets and generate project
+        script: |
+          bash prepare.sh
+          brew install xcodegen
+          xcodegen generate
+      - name: Capture screenshots
+        script: bash tools/screenshots.sh
+      - name: Upload listing and screenshots to App Store Connect
+        script: |
+          pip3 install --quiet pyjwt cryptography requests pillow || pip3 install --quiet --break-system-packages pyjwt cryptography requests pillow
+          SHOTS_DIR=screenshots REVIEW_SHOT=screenshots/iphone_06.png python3 tools/asc.py
+    artifacts:
+      - screenshots/*.png
