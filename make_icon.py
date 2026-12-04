@@ -1,12 +1,13 @@
-# Builds the 1024x1024 app icon: the brain-circuit mark from the Next Gen logo, in white on the brand navy-purple.
-# No transparency (Apple rule). The mark is enlarged smoothly, then its edges are re-sharpened.
-import io, math, sys, urllib.request
-from PIL import Image, ImageDraw
+# Builds the 1024x1024 app icon from the Next Gen logo (src_logo/logo.jpg): the brain-circuit mark
+# in white on the brand navy-purple. No transparency (Apple rule).
+# The mark is enlarged smoothly from the logo, then its edges are re-sharpened so it stays crisp.
+import math, os, sys
+from PIL import Image
 
+here = os.path.dirname(os.path.abspath(__file__))
 out = sys.argv[1]
 S = 1024
-LOGO = "https://media.base44.com/images/public/69b340e66d072a00139af9c5/cec6bba6a_Untitleddesign-17.png"
-CROP = (38, 196, 199, 393)  # the brain part of the logo (left of the words)
+CROP = (58, 420, 221, 617)  # the brain mark in logo.jpg (left of the words), with a small margin
 
 bg = Image.new("RGB", (S, S))
 px = bg.load()
@@ -17,13 +18,13 @@ for y in range(S):
         d = min(math.hypot(x - cx, y - cy) / (S * 0.78), 1)
         px[x, y] = tuple(int(inner[i] * (1 - d) + outer[i] * d) for i in range(3))
 
-logo = Image.open(io.BytesIO(urllib.request.urlopen(LOGO, timeout=60).read())).convert("RGBA")
-mark = logo.crop(CROP)
-tw = int(S * 0.62)
-th = round(tw * mark.size[1] / mark.size[0])
-alpha = mark.getchannel("A").resize((tw, th), Image.LANCZOS)
-alpha = alpha.point(lambda a: max(0, min(255, (a - 100) * 4)))
+logo = Image.open(os.path.join(here, "src_logo", "logo.jpg")).convert("L").crop(CROP)
+ink = logo.point(lambda v: 255 - v)                      # dark lines -> strong mask
+th = int(S * 0.70)
+tw = round(th * ink.size[0] / ink.size[1])
+ink = ink.resize((tw, th), Image.LANCZOS)
+ink = ink.point(lambda a: max(0, min(255, (a - 110) * 4)))  # crisp edges, no grey halo
 white = Image.new("RGB", (tw, th), (255, 255, 255))
-bg.paste(white, ((S - tw) // 2, (S - th) // 2), alpha)
+bg.paste(white, ((S - tw) // 2, (S - th) // 2), ink)
 bg.save(out)
 print("icon written", out, bg.size)
