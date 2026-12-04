@@ -94,10 +94,18 @@ final class ShellModel: NSObject, ObservableObject, WKNavigationDelegate, WKUIDe
         load()
     }
 
+    /// Screenshot runs only: `-startURL <Next Gen page> -scrollText <heading>` (launch arguments). Ignored for anything else.
+    private var startURL: URL {
+        if let s = UserDefaults.standard.string(forKey: "startURL"), let u = URL(string: s),
+           let host = u.host?.lowercased(), host == "nextgenlearninguk.com" { return u }
+        return siteURL
+    }
+    private var scrolled = false
+
     func load() {
         failed = false
         isLoading = true
-        let target = webView.url ?? siteURL
+        let target = webView.url ?? startURL
         webView.load(URLRequest(url: target, cachePolicy: .reloadRevalidatingCacheData, timeoutInterval: 30))
     }
 
@@ -150,6 +158,14 @@ final class ShellModel: NSObject, ObservableObject, WKNavigationDelegate, WKUIDe
         failed = false
         hasLoadedOnce = true
         refresh.endRefreshing()
+        if !scrolled, let text = UserDefaults.standard.string(forKey: "scrollText"), !text.isEmpty {
+            scrolled = true
+            let safe = text.replacingOccurrences(of: "\\", with: "").replacingOccurrences(of: "'", with: "\\'")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in
+                let js = "(function(){var t='\(safe)';var el=[].slice.call(document.querySelectorAll('h1,h2,h3')).find(function(e){return e.textContent.indexOf(t)>=0;});if(el){el.scrollIntoView({block:'start'});window.scrollBy(0,-90);}})();"
+                self?.webView.evaluateJavaScript(js, completionHandler: nil)
+            }
+        }
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { handle(error) }
