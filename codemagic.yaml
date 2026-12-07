@@ -58,3 +58,24 @@ workflows:
           SHOTS_DIR=screenshots REVIEW_SHOT=screenshots/iphone_06.png python3 tools/asc.py
     artifacts:
       - screenshots/*.png
+
+  nextgen-android:
+    name: Next Gen 11+ Android (Google Play)
+    max_build_duration: 60
+    instance_type: linux_x2
+    environment:
+      java: 17
+      groups:
+        - android_signing
+    scripts:
+      - name: Decode upload keystore
+        script: |
+          echo "$KEYSTORE_BASE64" | base64 --decode > $CM_BUILD_DIR/upload.jks
+          echo "KEYSTORE_PATH=$CM_BUILD_DIR/upload.jks" >> $CM_ENV
+      - name: Build release bundle
+        script: |
+          tar xzf android_project.tgz
+          cd android
+          gradle --no-daemon bundleRelease -Pvc=$(($BUILD_NUMBER + 1))
+    artifacts:
+      - android/app/build/outputs/bundle/release/*.aab
