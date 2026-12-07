@@ -65,13 +65,15 @@ workflows:
     instance_type: linux_x2
     environment:
       java: 17
-      groups:
-        - android_signing
     scripts:
       - name: Decode upload keystore
         script: |
-          echo "$KEYSTORE_BASE64" | base64 --decode > $CM_BUILD_DIR/upload.jks
+          # NG_SIGNING = "<password>:<base64 keystore>" (secret variable set in Codemagic)
+          echo "${NG_SIGNING#*:}" | base64 --decode > $CM_BUILD_DIR/upload.jks
           echo "KEYSTORE_PATH=$CM_BUILD_DIR/upload.jks" >> $CM_ENV
+          echo "KEYSTORE_PASSWORD=${NG_SIGNING%%:*}" >> $CM_ENV
+          echo "KEY_PASSWORD=${NG_SIGNING%%:*}" >> $CM_ENV
+          echo "KEY_ALIAS=nextgen-upload" >> $CM_ENV
       - name: Build release bundle
         script: |
           tar xzf android_project.tgz
