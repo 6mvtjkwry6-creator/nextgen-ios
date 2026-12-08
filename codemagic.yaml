@@ -87,69 +87,17 @@ workflows:
 
   nextgen-android-screenshots:
     name: Next Gen 11+ Android Play Store screenshots
-    max_build_duration: 60
+    max_build_duration: 30
     instance_type: mac_mini_m2
     environment:
-      java: 17
+      node: 22
     scripts:
-      - name: Build debug app
+      - name: Install browser
         script: |
-          tar xzf android_project.tgz
-          command -v gradle >/dev/null || brew install gradle
-          cd android
-          gradle --no-daemon assembleDebug
-      - name: Start emulator
-        script: |
-          export ANDROID_HOME=${ANDROID_HOME:-$ANDROID_SDK_ROOT}
-          export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator
-          yes | sdkmanager --licenses >/dev/null || true
-          sdkmanager "system-images;android-34;google_apis;arm64-v8a" "emulator" "platform-tools"
-          echo no | avdmanager create avd -n shots -k "system-images;android-34;google_apis;arm64-v8a" -d pixel --force
-          nohup emulator -avd shots -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect > emulator.log 2>&1 &
-          adb wait-for-device
-          until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; do sleep 5; done
-          adb shell settings put global window_animation_scale 0
-          adb shell settings put global transition_animation_scale 0
-          adb shell settings put global animator_duration_scale 0
-          adb shell wm size
-      - name: Capture screenshots
-        script: |
-          export ANDROID_HOME=${ANDROID_HOME:-$ANDROID_SDK_ROOT}
-          export PATH=$PATH:$ANDROID_HOME/platform-tools
-          APK=$(find android -name "app-debug.apk" | head -1)
-          adb install -r "$APK"
-          mkdir -p screenshots
-          reject_cookies () {
-            adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || return 0
-            adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1 || return 0
-            B=$(python3 - <<'PY'
-          import re
-          x=open('ui.xml',encoding='utf-8',errors='ignore').read()
-          m=re.search(r'text="Reject"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x)
-          if m:
-              a,b,c,d=map(int,m.groups()); print((a+c)//2,(b+d)//2)
-          PY
-          )
-            [ -n "$B" ] && adb shell input tap $B || true
-          }
-          shot () {
-            NAME=$1; URL=$2; WAIT=${3:-14}
-            adb shell am force-stop com.nextgenlearninguk.app
-            adb shell am start -a android.intent.action.VIEW -d "$URL" -n com.nextgenlearninguk.app/.MainActivity
-            sleep $WAIT
-            reject_cookies; sleep 3
-            adb exec-out screencap -p > "screenshots/$NAME.png"
-          }
-          shot 01-home "https://nextgenlearninguk.com/" 20
-          # scrolled views of the home page
-          for i in 2 3 4; do
-            adb shell input swipe 540 1500 540 500 600; sleep 2
-            adb exec-out screencap -p > "screenshots/0$i-home-scroll.png"
-          done
-          shot 05-free-evaluation "https://nextgenlearninguk.com/free-evaluation" 16
-          shot 06-resources "https://nextgenlearninguk.com/ResourceHub" 16
-          adb exec-out screencap -p > screenshots/raw-last.png
-          ls -la screenshots
+          npm init -y
+          npm install --no-audit --no-fund playwright
+          npx playwright install chromium
+      - name: Capture phone screenshots
+        script: node tools/androidshots.js
     artifacts:
       - screenshots/*.png
-      - emulator.log
